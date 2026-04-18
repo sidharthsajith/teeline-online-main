@@ -70,8 +70,8 @@ def build_context_prototypes(model: EmbeddingNet) -> dict[int, np.ndarray]:
                 "Make sure the image-context/ directory is present."
             )
         img    = Image.open(img_path).convert("RGB")
-        tensor = val_transform(img).unsqueeze(0).to(DEVICE)
-        with torch.no_grad():
+        tensor = val_transform(img).unsqueeze(0).to(DEVICE, non_blocking=True)
+        with torch.no_grad(), _amp():
             protos[idx] = model(tensor).cpu().numpy()[0]
     print(f"Built 1-shot prototypes from {CONTEXT_ROOT}/  (fallback mode)")
     return protos
@@ -87,8 +87,8 @@ def predict(
     Returns a ranked list of (word, confidence_pct) tuples, most likely first.
     """
     img    = Image.open(image_path).convert("RGB")
-    tensor = val_transform(img).unsqueeze(0).to(DEVICE)
-    with torch.no_grad():
+    tensor = val_transform(img).unsqueeze(0).to(DEVICE, non_blocking=True)
+    with torch.no_grad(), _amp():
         q_emb = model(tensor).cpu().numpy()[0]
 
     sorted_keys  = sorted(prototypes.keys())
